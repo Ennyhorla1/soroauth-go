@@ -2,13 +2,18 @@ package soroauth
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/sha256"
 	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/base64"
 	"encoding/json"
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The vectors in testdata/attestation/vectors.json are registrations made by
@@ -392,6 +397,101 @@ func TestVerifyAttestationRejectsTampering(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestVerifyAttestationRejectsAnAdversarialChain is issue #793's acceptance
+// criteria gathered under one name: a forged signature, a chain rooted
+// outside the trusted set, and an expired certificate (clock injected, never
+// real) must each be refused, and each by a distinct, checkable error rather
+// than a generic parse failure. The forged-signature and wrong-root cases
+// already exist as unnamed subtests of TestVerifyAttestationRejectsTampering
+// ("leaf certificate under supplied roots", "a supplied root that does not
+// anchor the chain is refused, not downgraded", "an expired certificate is
+// refused under supplied roots"); this test adds the one case that table did
+// not cover — a root that is not merely a different vendor's real root, but a
+// certificate manufactured for this test and anchored to nothing — and
+// re-asserts the other two by name so the three live together under the
+// issue they close.
+func TestVerifyAttestationRejectsAnAdversarialChain(t *testing.T) {
+	vectors := loadAttestationVectors(t)
+	feitian := vectors["feitian_biopass_packed_x5c"]
+
+	t.Run("forged leaf signature", func(t *testing.T) {
+		req := feitian.request(t)
+		req.TrustRoots = rootFromX5C(t, req.AttestationObject)
+		_, stmt, _, err := parseAttestationObject(req.AttestationObject)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, ok := stmt.get("sig")
+		if !ok {
+			t.Fatal("vector has no sig field")
+		}
+		s := sig.([]byte)
+		req.AttestationObject = mutateBytes(t, req.AttestationObject, s, len(s)-1)
+		if _, err := VerifyAttestation(req); !errors.Is(err, ErrAttestationInvalid) {
+			t.Fatalf("err = %v, want ErrAttestationInvalid", err)
+		}
+	})
+
+	t.Run("root manufactured for this test, anchored to nothing real", func(t *testing.T) {
+		req := feitian.request(t)
+		req.TrustRoots = freshSelfSignedRoot(t)
+		if _, err := VerifyAttestation(req); !errors.Is(err, ErrAttestationInvalid) {
+			t.Fatalf("err = %v, want ErrAttestationInvalid", err)
+		}
+	})
+
+	t.Run("root taken from a different authenticator's own chain", func(t *testing.T) {
+		req := feitian.request(t)
+		other := vectors["solokeys_solo2_packed_x5c"]
+		req.TrustRoots = rootFromX5C(t, other.request(t).AttestationObject)
+		if _, err := VerifyAttestation(req); !errors.Is(err, ErrAttestationInvalid) {
+			t.Fatalf("err = %v, want ErrAttestationInvalid", err)
+		}
+	})
+
+	t.Run("expired certificate, clock injected rather than real", func(t *testing.T) {
+		req := feitian.request(t)
+		req.TrustRoots = rootFromX5C(t, req.AttestationObject)
+		req.Now = req.Now.AddDate(3000, 0, 0)
+		if _, err := VerifyAttestation(req); !errors.Is(err, ErrAttestationInvalid) {
+			t.Fatalf("err = %v, want ErrAttestationInvalid", err)
+		}
+	})
+}
+
+// freshSelfSignedRoot is a certificate this test generates on the spot: it is
+// not derived from any real authenticator vector, so a chain checked against
+// it has nothing legitimate to anchor to. Unlike rootFromX5C's "a different
+// vendor's real root", this proves the chain check rejects an arbitrary
+// certificate too, not only a plausible-looking wrong one.
+func freshSelfSignedRoot(t *testing.T) *x509.CertPool {
+	t.Helper()
+	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "soroauth adversarial test root, not a real authenticator"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &priv.PublicKey, priv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := x509.NewCertPool()
+	pool.AddCert(cert)
+	return pool
 }
 
 func TestVerifyAttestationPublicKeyIsOnTheCurve(t *testing.T) {

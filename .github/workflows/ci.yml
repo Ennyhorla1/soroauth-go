@@ -461,7 +461,9 @@ jobs:
     needs: changes
     if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.deploy == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Raised from 20: the job now also deploys the raw manifests and a
+    # deliberately failing release in the same cluster (see #792).
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -533,6 +535,52 @@ jobs:
           done
           grep -q 'soroauth_http_requests_total' /tmp/metrics.txt
           grep -q 'soroauth_http_limit_rejections_total' /tmp/metrics.txt
+      - name: tear down the helm release before the raw-manifest path reuses the namespace
+        run: helm -n soroauth uninstall soroauth
+      - name: deploy the raw manifests in the same cluster and serve a real request
+        run: |
+          set -euo pipefail
+          # deploy/kubernetes pins ghcr.io/soroauth/soroauth-go:latest; kustomize
+          # edit retargets it to the image this run built, so the raw path is
+          # proven against the repository's own code, the same rule the Helm
+          # smoke test above follows.
+          (cd deploy/kubernetes && go run sigs.k8s.io/kustomize/kustomize/v5@v5.4.3 edit set image \
+            ghcr.io/soroauth/soroauth-go=soroauth-server:ci)
+          kubectl kustomize deploy/kubernetes | kubectl apply -f -
+          kubectl -n soroauth rollout status deploy/soroauth-verification --timeout=180s
+      - name: health check the raw-manifest deployment
+        run: |
+          set -euo pipefail
+          kubectl -n soroauth port-forward svc/soroauth-verification 18081:8080 >/tmp/raw-port-forward.log 2>&1 &
+          trap 'kill %1 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:18081/healthz >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18081/healthz | jq -e '.status == "ok"'
+      - name: a deliberately wrong chart value must fail the deploy, not silently serve
+        run: |
+          set -euo pipefail
+          kubectl delete namespace soroauth --wait=true --timeout=120s
+          kubectl create namespace soroauth
+          kubectl -n soroauth create secret generic soroauth-auth \
+            --from-literal=auth-token=ci-token
+          # An image tag that was never built or loaded: the pod must never
+          # reach Ready, so a short rollout-status deadline must fail. If this
+          # step ever succeeds, the chart stopped failing closed on a bad value.
+          if helm install soroauth deploy/helm/soroauth-verification \
+            --namespace soroauth \
+            --set fullnameOverride=soroauth \
+            --set auth.existingSecret=soroauth-auth \
+            --set image.repository=soroauth-server \
+            --set image.tag=does-not-exist \
+            --set image.pullPolicy=Never \
+            --wait --timeout=30s 2>/tmp/bad-install.err; then
+            echo "a deployment with a nonexistent image tag became ready; it must not" >&2
+            exit 1
+          fi
+          cat /tmp/bad-install.err
+          helm -n soroauth uninstall soroauth
       - name: delete the cluster
         if: always()
         run: kind delete cluster --name soroauth
