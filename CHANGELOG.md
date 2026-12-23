@@ -67,6 +67,14 @@ this project adheres to
 
 ### Added
 
+- Enforce the host's invocation-tree limits at construction, so a tree too deep
+  or too wide is refused before it reaches simulation rather than after fees are
+  spent. Each limit records the CAP or host source it comes from. (#868, #869)
+- Pin the `signatureExpirationLedger` comparison against the host's own code and
+  document the inclusive boundary: the host rejects when
+  `current_ledger > signatureExpirationLedger`, so the expiration ledger itself
+  is still valid. Also document the canonical JSON rules and the muxed-address
+  refusal, both of which were implicit in the code. (#871, #872)
 - Classify this branch's three new workflows in the pull-request runtime budget
   registry, and give every supply-chain finding a SARIF location. GitHub code
   scanning rejects an entire SARIF run when any one result has no location
