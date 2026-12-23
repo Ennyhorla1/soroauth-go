@@ -3,11 +3,10 @@ package soroauth
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
-	"regexp"
 )
-
 
 // bindingsIndexPath is the one page that states, for every language binding,
 // how it is installed today and which platforms it runs on.
@@ -15,6 +14,7 @@ const bindingsIndexPath = "docs/bindings.md"
 
 // bindingsIndexHeading matches a "## <name>" section heading in the index.
 var bindingsIndexHeading = regexp.MustCompile(`(?m)^## ([A-Za-z0-9_-]+)\s*$`)
+
 func TestBindingsIndexListsEveryBinding(t *testing.T) {
 	docsPath := filepath.Join("docs", "bindings.md")
 	contentBytes, err := os.ReadFile(docsPath)
