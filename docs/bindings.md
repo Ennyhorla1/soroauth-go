@@ -4,7 +4,7 @@ This page lists all six language bindings for `soroauth`, their installation sta
 
 ## c
 
-- **Install Method:** Build from source using `go build -buildmode=c-shared` or the repository Makefile targets.
+- **Install Method:** Build from source with `bindings/c/build.sh`.
 - **Platform Support:** Linux and macOS only.
 
 ## jvm
