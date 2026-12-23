@@ -20,6 +20,10 @@ this project adheres to
   contract with a JSON report, and give it coverage floors (#841)
 - Run `buf breaking` against the previous release in the gRPC workflow (#845)
 - Break `wasm-budget` down per export and name the one that grew (#846)
+- feat(integrations): `soroauth bundle create` and `bundle verify` for offline
+  review; `/readyz` self-verifying readiness; header, upload and startup bounds
+  against hostile clients; a devcontainer and workflow toolchain drift check
+  (#836, #838, #840, #842)
 
 - Fail `make ci-local-check` on an unclassified workflow step, gate every
   exported sentinel error on a test that produces it at run time, close the
