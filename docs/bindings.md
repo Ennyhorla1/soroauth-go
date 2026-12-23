@@ -1,6 +1,7 @@
 # Language Bindings Index
 
-This page lists all six language bindings for `soroauth`, their installation status, and their platform support.
+This page lists all six language bindings for `soroauth`, their installation
+status, and their platform support.
 
 ## c
 
@@ -14,21 +15,28 @@ This page lists all six language bindings for `soroauth`, their installation sta
 
 ## node
 
-- **Install Method:** Build from source or local package path (`npm install` inside `bindings/node`). Currently unpublished on npm.
+- **Install Method:** Build from source or local package path (`npm install`
+  inside `bindings/node`). Currently unpublished on npm.
 - **Platform Support:** Linux and macOS only.
-- **Notes:** See [#518](https://github.com/soroauth/soroauth-go/issues/518) regarding the known macOS limitation in the Node binding with `node:test` crashes.
+- **Notes:** See [#518](https://github.com/soroauth/soroauth-go/issues/518)
+  regarding the known macOS limitation in the Node binding with `node:test`
+  crashes.
 
 ## python
 
-- **Install Method:** Build from source / local editable install (`pip install .` in `bindings/python`). Unpublished on PyPI.
+- **Install Method:** Build from source / local editable install
+  (`pip install .` in `bindings/python`). Unpublished on PyPI.
 - **Platform Support:** Linux and macOS only.
 
 ## rust
 
-- **Install Method:** Build from source or add via local path in `Cargo.toml`. Unpublished on crates.io.
+- **Install Method:** Build from source or add via local path in `Cargo.toml`.
+  Unpublished on crates.io.
 - **Platform Support:** Cross-platform (Rust native library).
 
 ## wasm
 
-- **Install Method:** Installed via npm (`@soroauth/wasm`).
-- **Platform Support:** Cross-platform (WebAssembly / browser / Node.js runtime).
+- **Install Method:** Build from source. `@soroauth/wasm` is not published to
+  npm yet.
+- **Platform Support:** Cross-platform (WebAssembly / browser / Node.js
+  runtime).
