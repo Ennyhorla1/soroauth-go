@@ -41,6 +41,9 @@ navigation.
 | [sdk-support](sdk-support.md)                                     | Which `go-stellar-sdk` versions are supported and how the pin moves.                                               |
 | [compatibility](compatibility.md)                                 | Which Go, CLI, JSON, vector, wire, and SDK surfaces are compatibility promises.                                    |
 | [browser](browser.md)                                             | How to use soroauth from a browser page: installing and loading the wasm module, and the passkey flow.             |
+| [build-tags](build-tags.md)                                       | Every build tag in the repository, what it enables, and what it requires.                                          |
+| [environment-variables](environment-variables.md)                 | Every environment variable the library and CLI read, with defaults and which are secret-bearing.                   |
+| [golden-vectors](golden-vectors.md)                               | How to read a golden vector, field by field, and how to check one with the CLI.                                    |
 | [fixture-quickstart](fixture-quickstart.md)                       | How to run the e2e fixture contracts against a local Stellar quickstart container.                                 |
 | [reproducibility](reproducibility.md)                             | How to reproduce the released CLI binaries byte-for-byte from a tagged source checkout.                            |
 | [SBOM](SBOM.md)                                                   | How the released SBOMs are generated and signed, and how to verify one.                                            |
