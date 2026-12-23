@@ -15,6 +15,20 @@ import (
 	"github.com/stellar/go-stellar-sdk/xdr"
 )
 
+
+func receiverName(expression ast.Expr) string {
+	for {
+		pointer, ok := expression.(*ast.StarExpr)
+		if !ok {
+			break
+		}
+		expression = pointer.X
+	}
+	if identifier, ok := expression.(*ast.Ident); ok {
+		return identifier.Name
+	}
+	return "unknown receiver"
+}
 func TestEveryExportedEntryFunctionPreservesInput(t *testing.T) {
 	functions := exportedEntryFunctions(t, ".")
 	if len(functions) == 0 {
@@ -234,7 +248,7 @@ func exportedEntryFunctions(t *testing.T, dir string) []string {
 			if hasEntry {
 				name := function.Name.Name
 				if function.Recv != nil {
-					name = receiverName(function.Recv.List[0].Type) + "." + name
+					name = mutationMetaReceiverName(function.Recv.List[0].Type) + "." + name
 				}
 				names = append(names, name)
 			}
@@ -244,7 +258,7 @@ func exportedEntryFunctions(t *testing.T, dir string) []string {
 	return names
 }
 
-func receiverName(expression ast.Expr) string {
+func mutationMetaReceiverName(expression ast.Expr) string {
 	for {
 		pointer, ok := expression.(*ast.StarExpr)
 		if !ok {

@@ -8,6 +8,9 @@ this project adheres to
 
 ## [Unreleased]
 
+### Added
+- Bindings index documentation page (`docs/bindings.md`) listing install status, publishing path, and platform support for all six language bindings (#657).
+
 - Make the supply-chain scanner's check 1 report a helper that cannot run
   instead of passing clean, keep `node_modules` out of the Go package graph,
   give every package a coverage floor or a stated exclusion and check that on
@@ -20,10 +23,6 @@ this project adheres to
   contract with a JSON report, and give it coverage floors (#841)
 - Run `buf breaking` against the previous release in the gRPC workflow (#845)
 - Break `wasm-budget` down per export and name the one that grew (#846)
-- feat(integrations): `soroauth bundle create` and `bundle verify` for offline
-  review; `/readyz` self-verifying readiness; header, upload and startup bounds
-  against hostile clients; a devcontainer and workflow toolchain drift check
-  (#836, #838, #840, #842)
 
 - Fail `make ci-local-check` on an unclassified workflow step, gate every
   exported sentinel error on a test that produces it at run time, close the
@@ -47,8 +46,10 @@ this project adheres to
   release preflight; consolidate pull-request workflows into `ci.yml` and
   `security.yml` and flag edited workflows that will not run on the pull
   request. (#803, #804, #805, #806)
-
 ### Added
+
+- docs: add a bindings index stating each language binding's install status and
+  platform support, with a test that fails when a binding is missing (#657)
 
 - Add `RuleInvocationDepth` ("invocation-depth") to the host rule set as an
   offline-checked rule. The sub-invocation tree is bounded at `MaxDecodeDepth`
@@ -66,7 +67,6 @@ this project adheres to
   entry that violates each offline rule, with the host version it was observed
   on. `testdata/host-probe` gains helpers and tests for invocation depth,
   account signature count, and value depth. (#881)
-
 - Classify the workflows and supply-chain SARIF steps added by the latest main
   merge for the CI runtime budget and `make ci-local`, and make the action's
   `verify.sh` portable to Bash 3.2 so its local tests pass. (#632, #635)
